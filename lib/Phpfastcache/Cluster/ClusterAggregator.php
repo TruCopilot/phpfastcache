@@ -30,7 +30,7 @@ use Phpfastcache\Exceptions\PhpfastcacheLogicException;
 class ClusterAggregator implements AggregatorInterface
 {
     /**
-     * @var array<string, AggregatablePoolInterface>
+     * @var array<int, AggregatablePoolInterface>
      */
     protected array $driverPools;
 
