@@ -26,12 +26,11 @@ use Phpfastcache\Exceptions\PhpfastcacheDriverException;
 use Phpfastcache\Exceptions\PhpfastcacheDriverNotFoundException;
 use Phpfastcache\Exceptions\PhpfastcacheInvalidArgumentException;
 use Phpfastcache\Exceptions\PhpfastcacheLogicException;
-use stdClass;
 
 class ClusterAggregator implements AggregatorInterface
 {
     /**
-     * @var array<string, AggregatablePoolInterface>
+     * @var array<int, AggregatablePoolInterface>
      */
     protected array $driverPools;
 
@@ -52,7 +51,9 @@ class ClusterAggregator implements AggregatorInterface
             try {
                 $clusterAggregatorName = 'cluster_' . \bin2hex(\random_bytes(15));
             } catch (Exception) {
-                $clusterAggregatorName = 'cluster_' . \str_shuffle(\spl_object_hash(new stdClass()));
+                // Keep cluster creation possible if a cryptographically secure source is unavailable.
+                // uniqid() is only a best-effort identifier here; more_entropy is not used because it would also require randomness.
+                $clusterAggregatorName = \uniqid('cluster_');
             }
         }
 
@@ -74,7 +75,7 @@ class ClusterAggregator implements AggregatorInterface
             throw new PhpfastcacheLogicException('The cluster has been already build, cannot aggregate more pools.');
         }
 
-        $splHash = \spl_object_hash($driverPool);
+        $splHash = \spl_object_id($driverPool);
         if (!isset($this->driverPools[$splHash])) {
             if ($driverPool instanceof ClusterPoolInterface) {
                 throw new PhpfastcacheLogicException('Recursive cluster aggregation is not allowed !');
@@ -126,7 +127,7 @@ class ClusterAggregator implements AggregatorInterface
             throw new PhpfastcacheLogicException('The cluster has been already build, cannot disaggregate pools.');
         }
 
-        $splHash = \spl_object_hash($driverPool);
+        $splHash = \spl_object_id($driverPool);
         if (isset($this->driverPools[$splHash])) {
             unset($this->driverPools[$splHash]);
         } else {
