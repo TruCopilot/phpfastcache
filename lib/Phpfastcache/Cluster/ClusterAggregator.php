@@ -26,7 +26,6 @@ use Phpfastcache\Exceptions\PhpfastcacheDriverException;
 use Phpfastcache\Exceptions\PhpfastcacheDriverNotFoundException;
 use Phpfastcache\Exceptions\PhpfastcacheInvalidArgumentException;
 use Phpfastcache\Exceptions\PhpfastcacheLogicException;
-use stdClass;
 
 class ClusterAggregator implements AggregatorInterface
 {
@@ -52,7 +51,9 @@ class ClusterAggregator implements AggregatorInterface
             try {
                 $clusterAggregatorName = 'cluster_' . \bin2hex(\random_bytes(15));
             } catch (Exception) {
-                $clusterAggregatorName = 'cluster_' . \str_shuffle(\spl_object_id(new stdClass()));
+                // Keep cluster creation possible if a cryptographically secure source is unavailable.
+                // uniqid() is only a best-effort identifier here; more_entropy is not used because it would also require randomness.
+                $clusterAggregatorName = \uniqid('cluster_');
             }
         }
 
