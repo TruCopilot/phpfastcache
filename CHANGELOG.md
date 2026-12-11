@@ -1,3 +1,10 @@
+## 9.3.0
+##### 11 december 2026
+- __Core__
+  - PHP 8.5 and PHP 8.6 compatibility: no deprecation is triggered by the library on PHP 8.5/8.6 ([PHP 8.6 deprecations RFC](https://wiki.php.net/rfc/deprecations_php_8_6))
+- __Misc__
+  - Github CI: added PHP `8.4`, `8.5` and `8.6` to the test matrix (`Couchbasev3` tests are skipped on PHP >= 8.4 as the Couchbase SDK 3.x extension is only installed up to PHP 8.3)
+
 ## 9.2.4
 ##### 30 april 2025
 - __Core__

@@ -8,10 +8,11 @@ jobs:
     strategy:
       matrix:
         operating-system: [ubuntu-22.04]
-        php-versions: ['8.0', '8.1', '8.2', '8.3']
+        php-versions: ['8.0', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6']
     name: PHP ${{ matrix.php-versions }} quality/tests on ${{ matrix.operating-system }}
     env:
-      extensions: mbstring, intl, pdo_sqlite, json, redis, couchbase-3.2.2
+      # Couchbase SDK 3.2.2 extension is only installed up to PHP 8.3, the Couchbasev3 tests are skipped on newer versions
+      extensions: mbstring, intl, pdo_sqlite, json, redis${{ contains(fromJSON('["8.0", "8.1", "8.2", "8.3"]'), matrix.php-versions) && ', couchbase-3.2.2' || '' }}
       key: cache-v1
     steps:
       - name: Checkout
