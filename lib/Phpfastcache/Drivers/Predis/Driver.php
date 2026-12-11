@@ -57,7 +57,7 @@ class Driver implements AggregatablePoolInterface
         return <<<HELP
 <p>
 To install the Predis library via Composer:
-<code>composer require "predis/predis" "~1.1.0"</code>
+<code>composer require "predis/predis" "^3.7.1"</code>
 </p>
 HELP;
     }
@@ -129,7 +129,7 @@ HELP;
             $this->instance->connect();
         } catch (PredisConnectionException $e) {
             throw new PhpfastcacheDriverException(
-                'Failed to connect to predis server. Check the Predis documentation: https://github.com/nrk/predis/tree/v1.1#how-to-install-and-use-predis',
+                'Failed to connect to predis server. Check the Predis documentation: https://github.com/predis/predis#how-to-install-and-use-predis',
                 0,
                 $e
             );
