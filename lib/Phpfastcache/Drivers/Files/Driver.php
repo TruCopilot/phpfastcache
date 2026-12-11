@@ -21,6 +21,7 @@ use FilesystemIterator;
 use Phpfastcache\Cluster\AggregatablePoolInterface;
 use Phpfastcache\Core\Pool\ExtendedCacheItemPoolInterface;
 use Phpfastcache\Core\Pool\IO\IOHelperTrait;
+use Phpfastcache\Core\Pool\TaggableCacheItemPoolInterface;
 use Phpfastcache\Core\Item\ExtendedCacheItemInterface;
 use Phpfastcache\Exceptions\PhpfastcacheInvalidArgumentException;
 use Phpfastcache\Exceptions\PhpfastcacheIOException;
@@ -36,7 +37,62 @@ use Phpfastcache\Util\Directory;
  */
 class Driver implements AggregatablePoolInterface
 {
-    use IOHelperTrait;
+    use IOHelperTrait {
+        driverWriteTags as private writeTagsWithoutLock;
+        deleteItemsByTag as private deleteTagWithoutLock;
+    }
+
+    private bool $tagIndexLocked = false;
+
+    /** Serialize tag read/modify/write across independent pools and PHP workers. */
+    private function withTagIndexLock(callable $operation): bool
+    {
+        if ($this->tagIndexLocked) {
+            return $operation();
+        }
+
+        $handle = @\fopen($this->getPath() . \DIRECTORY_SEPARATOR . 'tag-index.lock', 'c');
+        if ($handle === false) {
+            throw new PhpfastcacheIOException('Cannot open cache tag index lock.');
+        }
+
+        try {
+            if (!\flock($handle, \LOCK_EX)) {
+                throw new PhpfastcacheIOException('Cannot lock cache tag index.');
+            }
+            $this->tagIndexLocked = true;
+
+            return $operation();
+        } finally {
+            $this->tagIndexLocked = false;
+            \flock($handle, \LOCK_UN);
+            \fclose($handle);
+        }
+    }
+
+    protected function driverWriteTags(ExtendedCacheItemInterface $item): bool
+    {
+        if (!$item->getTags() && !$item->getRemovedTags()) {
+            return $this->writeTagsWithoutLock($item);
+        }
+
+        return $this->withTagIndexLock(function () use ($item): bool {
+            foreach (\array_unique(\array_merge($item->getTags(), $item->getRemovedTags())) as $name) {
+                $this->deregisterItem($this->getTagKey($name));
+            }
+
+            return $this->writeTagsWithoutLock($item);
+        });
+    }
+
+    public function deleteItemsByTag(string $tagName, int $strategy = TaggableCacheItemPoolInterface::TAG_STRATEGY_ONE): bool
+    {
+        return $this->withTagIndexLock(function () use ($tagName, $strategy): bool {
+            $this->deregisterItem($this->getTagKey($tagName));
+
+            return $this->deleteTagWithoutLock($tagName, $strategy);
+        });
+    }
 
     /**
      * @return bool
