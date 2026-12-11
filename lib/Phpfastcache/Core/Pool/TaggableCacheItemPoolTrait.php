@@ -163,11 +163,31 @@ trait TaggableCacheItemPoolTrait
     public function deleteItemsByTag(string $tagName, int $strategy = TaggableCacheItemPoolInterface::TAG_STRATEGY_ONE): bool
     {
         $return = true;
-        foreach ($this->getItemsByTag($tagName, $strategy) as $item) {
-            $result = $this->deleteItem($item->getKey());
+
+        // Keep only the key index in memory, rather than deserializing all tagged payloads at once.
+        $tag = $this->getItem($this->getTagKey($tagName));
+        $keys = $tag->isHit() ? \array_keys((array) $tag->get()) : [];
+
+        foreach ($keys as $key) {
+            $key = (string) $key;
+            $item = $this->getItem($key);
+            if (!$item->isHit()) {
+                $this->detachItem($item);
+                continue;
+            }
+            if (
+                $strategy === TaggableCacheItemPoolInterface::TAG_STRATEGY_ONLY
+                && \array_diff($item->getTags(), [$tagName])
+            ) {
+                $this->detachItem($item);
+                continue;
+            }
+
+            $result = $this->deleteItem($key);
             if ($result !== true) {
                 $return = $result;
             }
+            unset($item);
         }
 
         return $return;
